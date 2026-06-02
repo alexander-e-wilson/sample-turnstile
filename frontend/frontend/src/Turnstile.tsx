@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 declare global {
   interface Window {
@@ -19,7 +19,11 @@ export default function Turnstile({
   const widgetIdRef = useRef<string | null>(null);
   const initializedRef = useRef(false);
 
+  const [solved, setSolved] = useState(false);
+
   useEffect(() => {
+    if (solved) return;
+
     const renderWidget = () => {
       if (
         initializedRef.current ||
@@ -37,10 +41,12 @@ export default function Turnstile({
           sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
 
           callback: (token: string) => {
+            setSolved(true);
             onVerify(token);
           },
 
           "expired-callback": () => {
+            setSolved(false);
             onExpire?.();
           },
         }
@@ -66,7 +72,13 @@ export default function Turnstile({
 
       initializedRef.current = false;
     };
-  }, []);
+  }, [solved, onVerify, onExpire]);
+
+  if (solved) {
+    return (
+      null
+    );
+  }
 
   return <div ref={containerRef} />;
 }
